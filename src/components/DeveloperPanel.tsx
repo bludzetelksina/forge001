@@ -20,14 +20,18 @@ export default function DeveloperPanel({
   canEdit,
   result,
   running,
+  stdin,
+  onStdinChange,
 }: {
   projectId: string;
   canEdit: boolean;
   result: RunResult | null;
   running: boolean;
+  stdin: string;
+  onStdinChange: (value: string) => void;
 }) {
   const qc = useQueryClient();
-  const [view, setView] = useState<"console" | "history" | "env">("console");
+  const [view, setView] = useState<"console" | "input" | "history" | "env">("console");
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
 
@@ -74,12 +78,27 @@ export default function DeveloperPanel({
     <div className="flex h-full flex-col bg-editor">
       <div className="flex shrink-0 border-b border-border bg-chrome">
         {tab("console", "Console")}
+        {tab("input", "Input")}
         {tab("history", "Run history")}
         {canEdit ? tab("env", "Environment") : null}
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {view === "console" ? (
           <OutputConsole result={result} running={running} />
+        ) : view === "input" ? (
+          <div className="flex h-full flex-col gap-2 p-3">
+            <label htmlFor="dev-stdin" className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              Program input (stdin)
+            </label>
+            <textarea
+              id="dev-stdin"
+              value={stdin}
+              onChange={(e) => onStdinChange(e.target.value)}
+              placeholder={"One line per input() call, e.g.\nAda\n42"}
+              className="min-h-32 flex-1 resize-none rounded-md border border-input bg-transparent p-2 font-mono text-xs"
+            />
+            <p className="font-mono text-[10px] text-muted-foreground">Sent to your program when you press Run. Remembered in this browser.</p>
+          </div>
         ) : view === "history" ? (
           <ul className="divide-y divide-border font-mono text-[11px]">
             {(history.data ?? []).map((run) => (

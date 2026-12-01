@@ -22,6 +22,7 @@ import {
   listExplore,
   listProjectsWithRole,
 } from "@/lib/projects";
+import { allTags, filterByTag, listReadmes } from "@/lib/tags";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({
@@ -43,8 +44,20 @@ function Dashboard() {
 
   const projects = useQuery({ queryKey: ["projects"], queryFn: listProjectsWithRole });
   const explore = useQuery({ queryKey: ["explore"], queryFn: () => listExplore() });
-  const owned = (projects.data ?? []).filter((p) => p.role === "owner");
-  const shared = (projects.data ?? []).filter((p) => p.role !== "owner");
+  const [tag, setTag] = useState<string | null>(null);
+  const [exploreTag, setExploreTag] = useState<string | null>(null);
+  const allMine = projects.data ?? [];
+  const owned = filterByTag(allMine.filter((p) => p.role === "owner"), tag);
+  const shared = filterByTag(allMine.filter((p) => p.role !== "owner"), tag);
+  const myTags = allTags(allMine);
+  const exploreAll = explore.data ?? [];
+  const exploreTags = allTags(exploreAll);
+  const exploreShown = filterByTag(exploreAll, exploreTag);
+  const readmes = useQuery({
+    queryKey: ["readmes", allMine.map((p) => p.id).join(",")],
+    queryFn: () => listReadmes(allMine.map((p) => p.id)),
+    enabled: allMine.length > 0,
+  });
 
   const create = useMutation({
     mutationFn: () => createProjectFromTemplate(language, name),
@@ -116,9 +129,13 @@ function Dashboard() {
           </Button>
         </div>
 
-        <div className="mt-8">
+        <TagChips tags={myTags} active={tag} onChange={setTag} />
+
+        <div className="mt-4">
           {projects.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading your projects…</p>
+          ) : owned.length === 0 && tag ? (
+            <p className="text-sm text-muted-foreground">None of your projects are tagged #{tag}.</p>
           ) : owned.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {owned.map((project) => (
@@ -141,6 +158,10 @@ function Dashboard() {
                       {languageById(project.language).label} ·{" "}
                       {new Date(project.updated_at).toLocaleDateString()} · {project.run_count} runs
                     </p>
+                    {readmes.data?.[project.id] ? (
+                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{readmes.data[project.id]}</p>
+                    ) : null}
+                    <TagList tags={project.tags} />
                   </Link>
                   <div className="mt-4 flex gap-1 opacity-70 transition-opacity group-hover:opacity-100">
                     <Button
@@ -203,6 +224,10 @@ function Dashboard() {
                       {languageById(project.language).label} ·{" "}
                       {new Date(project.updated_at).toLocaleDateString()}
                     </p>
+                    {readmes.data?.[project.id] ? (
+                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{readmes.data[project.id]}</p>
+                    ) : null}
+                    <TagList tags={project.tags} />
                   </Link>
                 </li>
               ))}
@@ -210,18 +235,20 @@ function Dashboard() {
           </div>
         ) : null}
 
-        {(explore.data ?? []).length > 0 ? (
+        {exploreAll.length > 0 ? (
           <div className="mt-12">
             <h2 className="text-lg font-bold">Explore</h2>
             <p className="mt-1 text-sm text-muted-foreground">Popular public projects. Open one to star or fork it.</p>
+            <TagChips tags={exploreTags} active={exploreTag} onChange={setExploreTag} />
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {explore.data!.map((project) => (
+              {exploreShown.map((project) => (
                 <li key={project.id} className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50">
                   <Link to="/p/$slug" params={{ slug: project.share_slug }} className="block">
                     <h3 className="truncate font-mono text-sm font-semibold">{project.name}</h3>
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                       {languageById(project.language).label} · <Star className="size-3" /> {project.stars} · {project.run_count} runs
                     </p>
+                    <TagList tags={project.tags} />
                   </Link>
                 </li>
               ))}
@@ -229,6 +256,33 @@ function Dashboard() {
           </div>
         ) : null}
       </main>
+    </div>
+  );
+}
+
+function TagChips({ tags, active, onChange }: { tags: string[]; active: string | null; onChange: (t: string | null) => void }) {
+  if (tags.length === 0) return null;
+  const chip = (on: boolean) =>
+    `rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${on ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`;
+  return (
+    <div className="mt-6 flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
+      <button type="button" className={chip(active === null)} onClick={() => onChange(null)}>All</button>
+      {tags.map((t) => (
+        <button key={t} type="button" className={chip(active === t)} aria-pressed={active === t} onClick={() => onChange(active === t ? null : t)}>
+          #{t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TagList({ tags }: { tags?: string[] | null | undefined }) {
+  if (!tags?.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-1">
+      {tags.map((t) => (
+        <span key={t} className="rounded-full bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">#{t}</span>
+      ))}
     </div>
   );
 }

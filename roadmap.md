@@ -33,3 +33,9 @@
 - [x] Run with input (already existed in the Run area)
 - [ ] Project tags + filter — blocked: database unreachable
 - [ ] Profiles privacy fix — blocked: database unreachable
+
+## 04.12.2026
+- [x] README on dashboard cards
+- [x] Program input box in Developer (remembered per project)
+- [x] Project tags + dashboard/Explore filter
+- [x] Profile privacy fix (applies to the app when this draft is accepted)

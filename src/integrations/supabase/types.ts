@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.17"
-  }
   public: {
     Tables: {
       app_user_connections: {
@@ -461,6 +456,7 @@ export type Database = {
           owner_id: string
           run_count: number
           share_slug: string
+          tags: string[]
           template: string | null
           updated_at: string
         }
@@ -475,6 +471,7 @@ export type Database = {
           owner_id: string
           run_count?: number
           share_slug?: string
+          tags?: string[]
           template?: string | null
           updated_at?: string
         }
@@ -489,6 +486,7 @@ export type Database = {
           owner_id?: string
           run_count?: number
           share_slug?: string
+          tags?: string[]
           template?: string | null
           updated_at?: string
         }
@@ -566,6 +564,7 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: string
       }
+      shares_project_with: { Args: { _other: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
@@ -698,3 +697,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+

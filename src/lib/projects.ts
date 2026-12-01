@@ -12,6 +12,7 @@ export type ProjectRow = {
   is_public: boolean;
   share_slug: string;
   run_count: number;
+  tags?: string[];
   created_at: string;
   updated_at: string;
 };

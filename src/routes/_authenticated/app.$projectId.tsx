@@ -145,7 +145,17 @@ function Workspace() {
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
-  const [stdin, setStdin] = useState("");
+  const [stdin, setStdinState] = useState("");
+  useEffect(() => {
+    setStdinState(window.localStorage.getItem(`forge:stdin:${projectId}`) ?? "");
+  }, [projectId]);
+  const setStdin = useCallback(
+    (value: string) => {
+      setStdinState(value);
+      window.localStorage.setItem(`forge:stdin:${projectId}`, value);
+    },
+    [projectId],
+  );
   const [splitId, setSplitId] = useState<string | null>(null);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -840,7 +850,7 @@ function Workspace() {
                 onApply={applyAiFile}
               />
             ) : panel === "developer" ? (
-              <DeveloperPanel projectId={projectId} canEdit={canEdit} result={result} running={running} />
+              <DeveloperPanel projectId={projectId} canEdit={canEdit} result={result} running={running} stdin={stdin} onStdinChange={setStdin} />
             ) : panel === "cloud" ? (
               <CloudPanel project={project} isOwner={isOwner} isWeb={Boolean(isWeb)} />
             ) : panel === "settings" ? (

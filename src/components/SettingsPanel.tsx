@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { LANGUAGES } from "@/lib/languages";
 import { listSnapshots, restoreSnapshot, type SnapshotRow } from "@/lib/snapshots";
+import { saveTags } from "@/lib/tags";
 import { deleteProject, duplicateProject, type FileRow, type ProjectRow } from "@/lib/projects";
 
 export const VM_MEMORY_OPTIONS = [128, 256, 512, 1024];
@@ -79,6 +80,8 @@ export default function SettingsPanel({
         <p className="mt-1 font-mono text-[10px] text-muted-foreground">1 CPU. Takes effect next time Shell starts. Saved in this browser.</p>
       </div>
       {canEdit ? <Button size="sm" onClick={() => void save()}>Save settings</Button> : null}
+
+      <TagsEditor projectId={project.id} initial={project.tags ?? []} canEdit={canEdit} />
 
       <VersionHistory projectId={project.id} files={files} canEdit={canEdit} />
 
@@ -154,6 +157,49 @@ function VersionHistory({ projectId, files, canEdit }: { projectId: string; file
           ))}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function TagsEditor({ projectId, initial, canEdit }: { projectId: string; initial: string[]; canEdit: boolean }) {
+  const qc = useQueryClient();
+  const [tags, setTags] = useState(initial);
+  const [draft, setDraft] = useState("");
+
+  async function commit(next: string[]) {
+    try {
+      await saveTags(projectId, next);
+      const { normalizeTags } = await import("@/lib/tags");
+      setTags(normalizeTags(next));
+      void qc.invalidateQueries({ queryKey: ["project", projectId] });
+      void qc.invalidateQueries({ queryKey: ["projects"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save tags.");
+    }
+  }
+
+  return (
+    <div className="space-y-2 border-t border-border pt-4">
+      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Tags</p>
+      <div className="flex flex-wrap gap-1">
+        {tags.map((t) => (
+          <span key={t} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-mono text-[11px]">
+            #{t}
+            {canEdit ? (
+              <button type="button" aria-label={`Remove tag ${t}`} className="text-muted-foreground hover:text-foreground"
+                onClick={() => void commit(tags.filter((x) => x !== t))}>×</button>
+            ) : null}
+          </span>
+        ))}
+        {tags.length === 0 ? <span className="text-xs text-muted-foreground">No tags yet.</span> : null}
+      </div>
+      {canEdit ? (
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) { void commit([...tags, draft]); setDraft(""); } }}>
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. school, bot" aria-label="New tag" className="h-8 font-mono text-xs" />
+          <Button size="sm" variant="secondary" className="h-8" type="submit" disabled={tags.length >= 8}>Add tag</Button>
+        </form>
+      ) : null}
+      <p className="font-mono text-[10px] text-muted-foreground">Up to 8 tags. Use them to filter the dashboard and Explore.</p>
     </div>
   );
 }

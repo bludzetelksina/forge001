@@ -36,6 +36,13 @@
       "when": 1793710449675,
       "tag": "0004_project_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796109381979,
+      "tag": "0005_project_tags_profile_privacy",
+      "breakpoints": true
     }
   ]
 }

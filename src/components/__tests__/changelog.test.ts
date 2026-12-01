@@ -3,11 +3,11 @@ import { hasUnseen, LATEST_RELEASE, RELEASES, snapshotsToPrune } from "@/lib/cha
 import { formatParserFor } from "@/lib/format";
 
 describe("changelog", () => {
-  it("latest release is 20 Nov 2026", () => expect(LATEST_RELEASE.id).toBe("2026-11-20"));
+  it("latest release is 4 Dec 2026", () => expect(LATEST_RELEASE.id).toBe("2026-12-04"));
   it("unseen until latest id stored", () => {
     expect(hasUnseen(null)).toBe(true);
     expect(hasUnseen("2026-11-06")).toBe(true);
-    expect(hasUnseen("2026-11-20")).toBe(false);
+    expect(hasUnseen("2026-12-04")).toBe(false);
   });
   it("releases newest first", () => {
     const ids = RELEASES.map((r) => r.id);

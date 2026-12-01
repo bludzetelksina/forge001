@@ -3,6 +3,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 /** Newest first. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-04",
+    date: "4 Dec 2026",
+    title: "Tags, README previews and program input",
+    items: [
+      "Project tags: add tags in Settings and filter the dashboard and Explore by tag.",
+      "Dashboard cards show the start of a project's README.md.",
+      "Program input (stdin) box in the Developer tool, remembered per project.",
+      "Profile privacy: your name and picture are only visible to people you share a project with.",
+    ],
+  },
+  {
     id: "2026-11-20",
     date: "20 Nov 2026",
     title: "Split editor, README and ZIP download",
